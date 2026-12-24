@@ -1,0 +1,226 @@
+sources:
+  - name: raw            # used in {{ source('raw', 'food') }}
+    database: ripple     
+    schema: raw           
+    tables:
+      - name: food
+        description: "Food items with their veg / non-veg classification"
+        columns:
+          - name: _IDX
+            description: "Row index from the source file load"
+
+          - name: F_ID
+            description: "Unique identifier of the food item"
+
+          - name: ITEM
+            description: "Name of the food item"
+
+          - name: VEG_OR_NON_VEG
+            description: "Whether the item is vegetarian or non-vegetarian"
+
+      - name: menu
+        description: "Menu entries: which restaurant sells which food item, and at what price"
+        columns:
+          - name: _IDX
+            description: "Row index from the source file load"
+
+          - name: MENU_ID
+            description: "Unique identifier of the menu entry"
+
+          - name: R_ID
+            description: "Restaurant identifier, references restaurant.ID"
+
+          - name: F_ID
+            description: "Food item identifier, references food.F_ID"
+
+          - name: CUISINE
+            description: "Cuisine type"
+
+          - name: PRICE
+            description: "Price of the item on this menu"
+
+      - name: orders
+        description: "Customer orders, one row per order"
+        columns:
+          - name: ORDER_ID
+            description: "Unique identifier of the order"
+
+          - name: ORDER_TIMESTAMP
+            description: "Date and time the order was placed"
+
+          - name: ORDER_DATE
+            description: "Date the order was placed"
+
+          - name: USER_ID
+            description: "Identifier of the customer who placed the order, references users.USER_ID"
+
+          - name: R_ID
+            description: "Identifier of the restaurant that received the order, references restaurant.ID"
+
+          - name: RESTAURANT_CITY
+            description: "City of the restaurant"
+
+          - name: CUISINE
+            description: "Cuisine type of the order"
+
+          - name: ITEMS_COUNT
+            description: "Number of items in the order"
+
+          - name: SALES_QTY
+            description: "Quantity sold in the order"
+
+          - name: SUBTOTAL
+            description: "Order value before discount, delivery fee and GST"
+
+          - name: DISCOUNT
+            description: "Discount applied to the order"
+
+          - name: DELIVERY_FEE
+            description: "Delivery fee charged"
+
+          - name: GST
+            description: "Goods and Services Tax charged"
+
+          - name: SALES_AMOUNT
+            description: "Final order amount"
+
+          - name: CURRENCY
+            description: "Currency of the order amounts"
+
+          - name: PAYMENT_METHOD
+            description: "Payment method used"
+
+          - name: ORDER_STATUS
+            description: "Status of the order"
+
+          - name: CUSTOMER_RATING
+            description: "Rating given by the customer, may be empty if not rated"
+
+          - name: DELIVERY_TIME_MIN
+            description: "Delivery time in minutes, may be empty if not delivered"
+
+      - name: order_items
+        description: "Food items within each order, one row per order line"
+        columns:
+          - name: ORDER_ITEM_ID
+            description: "Unique identifier of the order line"
+
+          - name: ORDER_ID
+            description: "Order identifier, references orders.ORDER_ID"
+
+          - name: R_ID
+            description: "Restaurant identifier, references restaurant.ID"
+
+          - name: F_ID
+            description: "Food item identifier, references food.F_ID"
+
+          - name: PRICE
+            description: "Unit price of the item in this order"
+
+          - name: QUANTITY
+            description: "Quantity of the item ordered"
+
+          - name: LINE_AMOUNT
+            description: "Total for the order line, expected to be PRICE x QUANTITY"
+
+      - name: restaurants
+        description: "Restaurants, one row per restaurant"
+        columns:
+          - name: _IDX
+            description: "Row index from the source file load"
+
+          - name: ID
+            description: "Unique identifier of the restaurant, referenced as R_ID in other tables"
+
+          - name: NAME
+            description: "Restaurant name"
+
+          - name: CITY
+            description: "City where the restaurant is located"
+
+          - name: RATING
+            description: "Average restaurant rating"
+
+          - name: RATING_COUNT
+            description: "Number of ratings received"
+
+          - name: COST
+            description: "Indicative cost of a meal at the restaurant"
+
+          - name: CUISINE
+            description: "Cuisine types offered"
+
+          - name: LIC_NO
+            description: "Restaurant licence number"
+
+          - name: LINK
+            description: "URL of the restaurant page"
+
+          - name: ADDRESS
+            description: "Restaurant address"
+
+          - name: MENU
+            description: "Menu reference from the source file"
+
+      - name: reviews
+        description: "Customer reviews of orders, one row per review"
+        columns:
+          - name: REVIEW_ID
+            description: "Unique identifier of the review"
+
+          - name: ORDER_ID
+            description: "Reviewed order, references orders.ORDER_ID"
+
+          - name: USER_ID
+            description: "Identifier of the customer who wrote the review, references users.USER_ID"
+
+          - name: RESTAURANT_ID
+            description: "Reviewed restaurant, references restaurant.ID"
+
+          - name: RATING
+            description: "Rating given in the review"
+
+          - name: COMMENT
+            description: "Review text, may be empty"
+
+          - name: REVIEW_DATE
+            description: "Date the review was written"
+
+      - name: users
+        description: "Customers, one row per user. Contains personal data"
+        columns:
+          - name: _IDX
+            description: "Row index from the source file load"
+
+          - name: USER_ID
+            description: "Unique identifier of the user"
+
+          - name: NAME
+            description: "Full name of the user (personal data)"
+
+          - name: EMAIL
+            description: "Email address of the user (personal data)"
+
+          - name: PASSWORD
+            description: "Sensitive. Do not select into any downstream model"
+
+          - name: AGE
+            description: "Age of the user in years"
+
+          - name: GENDER
+            description: "Gender of the user"
+
+          - name: MARITAL_STATUS
+            description: "Marital status of the user"
+
+          - name: OCCUPATION
+            description: "Occupation of the user"
+
+          - name: MONTHLY_INCOME
+            description: "Monthly income of the user, may be a range stored as text"
+
+          - name: EDUCATION
+            description: "Education level of the user"
+
+          - name: FAMILY_SIZE
+            description: "Number of people in the user's family"
