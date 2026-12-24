@@ -40,8 +40,8 @@ select
 
     r.review_comment,
     r.review_date,
-    ref.city as resturant_city
+    res.city as resturant_city
 
     from cleaned as r left join {{ref('stg_restaurant') }} as res
     on r.restaurant_id = res.restaurant_id
-    where res.review_comment is not null 
+    where r.review_comment is not null 
