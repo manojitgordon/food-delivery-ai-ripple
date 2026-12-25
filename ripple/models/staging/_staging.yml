@@ -1,0 +1,339 @@
+# models/staging/staging.yml
+# Primary key tests fail the run. All other tests only warn.: 2
+models:
+
+  - name: stg_restaurant
+    description: "One clean row per restaurant"
+    columns:
+      - name: restaurant_id
+        description: "Unique identifier of the restaurant"
+        data_tests:
+          - not_null
+          - unique
+      - name: restaurant_name
+        description: "Restaurant name"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: area
+        description: "Area within the city, if given"
+      - name: city
+        description: "City where the restaurant is located"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: restaurant_avg_rating
+        description: "Average restaurant rating from 0 to 5, null if not rated"
+      - name: min_rating_count
+        description: "Minimum number of ratings, for example 50 for '50+ ratings'"
+      - name: cost_inr
+        description: "Indicative cost of a meal in rupees"
+      - name: cuisine
+        description: "All cuisines offered, separated by commas"
+      - name: primary_cuisine
+        description: "First cuisine in the list"
+      - name: licence_no
+        description: "Restaurant licence number"
+      - name: restaurant_url
+        description: "URL of the restaurant page"
+      - name: address
+        description: "Restaurant address"
+
+  - name: stg_food
+    description: "One clean row per food item"
+    columns:
+      - name: food_id
+        description: "Unique identifier of the food item"
+        data_tests:
+          - not_null
+          - unique
+      - name: food_name
+        description: "Name of the food item"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: food_type
+        description: "Veg or Non-Veg, null if not recognised"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - accepted_values:
+              arguments:
+                values: ['Veg', 'Non-Veg']
+              config:
+                severity: warn
+
+  - name: stg_menu
+    description: "One clean row per food item on a restaurant's menu"
+    columns:
+      - name: menu_item_key
+        description: "Unique key of the row: menu, restaurant and food item together"
+        data_tests:
+          - not_null
+          - unique
+      - name: menu_id
+        description: "Menu identifier. Repeats, because one menu holds many food items"
+        data_tests:
+          - not_null
+      - name: restaurant_id
+        description: "Restaurant that sells the item"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_restaurant')
+                field: restaurant_id
+              config:
+                severity: warn
+      - name: food_id
+        description: "Food item on the menu"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_food')
+                field: food_id
+              config:
+                severity: warn
+      - name: cuisine
+        description: "Cuisine type"
+      - name: price_inr
+        description: "Listed menu price in rupees"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: stg_users
+    description: "One clean row per user, without name, email or password"
+    columns:
+      - name: user_id
+        description: "Unique identifier of the user"
+        data_tests:
+          - not_null
+          - unique
+      - name: age
+        description: "Age in years, null if outside 10 to 100"
+      - name: gender
+        description: "Gender of the user"
+      - name: marital_status
+        description: "Marital status of the user"
+      - name: occupation
+        description: "Occupation of the user"
+      - name: monthly_income_band
+        description: "Monthly income as text, may be a range"
+      - name: education
+        description: "Education level of the user"
+      - name: family_size
+        description: "Number of people in the family"
+
+  - name: stg_orders
+    description: "One clean row per order"
+    columns:
+      - name: order_id
+        description: "Unique identifier of the order"
+        data_tests:
+          - not_null
+          - unique
+      - name: user_id
+        description: "Customer who placed the order"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+              config:
+                severity: warn
+      - name: restaurant_id
+        description: "Restaurant that received the order"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_restaurant')
+                field: restaurant_id
+              config:
+                severity: warn
+      - name: ordered_at
+        description: "Date and time the order was placed"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: order_date
+        description: "Date the order was placed"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: restaurant_city
+        description: "City of the restaurant"
+      - name: cuisine
+        description: "Cuisine type of the order"
+      - name: items_count
+        description: "Number of items in the order"
+      - name: sales_qty
+        description: "Quantity sold in the order"
+      - name: subtotal
+        description: "Order value before discount, delivery fee and GST"
+      - name: discount
+        description: "Discount applied to the order"
+      - name: delivery_fee
+        description: "Delivery fee charged"
+      - name: gst
+        description: "Goods and Services Tax charged"
+      - name: sales_amount
+        description: "Final order amount"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: currency
+        description: "Currency of the order amounts"
+      - name: payment_method
+        description: "Payment method used"
+      - name: order_status
+        description: "Status of the order"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: order_rating
+        description: "Customer rating from 0 to 5, null if not rated"
+      - name: delivery_time_min
+        description: "Delivery time in minutes, null if not recorded"
+
+  - name: stg_order_item
+    description: "One clean row per order line (a food item within an order)"
+    columns:
+      - name: order_item_id
+        description: "Unique identifier of the order line"
+        data_tests:
+          - not_null
+          - unique
+      - name: order_id
+        description: "Order the line belongs to"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+              config:
+                severity: warn
+      - name: restaurant_id
+        description: "Restaurant that received the order"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_restaurant')
+                field: restaurant_id
+              config:
+                severity: warn
+      - name: food_id
+        description: "Food item ordered"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_food')
+                field: food_id
+              config:
+                severity: warn
+      - name: quantity
+        description: "Quantity of the item ordered"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: unit_price
+        description: "Price of one unit"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: line_amount
+        description: "Total for the order line"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: stg_reviews
+    description: "One clean row per review"
+    columns:
+      - name: review_id
+        description: "Unique identifier of the review"
+        data_tests:
+          - not_null
+          - unique
+      - name: order_id
+        description: "Order that was reviewed"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+              config:
+                severity: warn
+      - name: user_id
+        description: "Customer who wrote the review"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+              config:
+                severity: warn
+      - name: restaurant_id
+        description: "Restaurant that was reviewed"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('stg_restaurant')
+                field: restaurant_id
+              config:
+                severity: warn
+      - name: review_rating
+        description: "Rating given in the review, from 0 to 5"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: review_comment
+        description: "Review text, null if blank"
+      - name: review_date
+        description: "Date the review was written"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn

@@ -1,7 +1,9 @@
+
+
 sources:
-  - name: raw            # used in {{ source('raw', 'food') }}
-    database: ripple     
-    schema: raw           
+  - name: raw                      # used in {{ source('raw', 'food') }}
+    database: RIPPLE      # change this
+    schema: raw          # change this
     tables:
       - name: food
         description: "Food items with their veg / non-veg classification"
@@ -25,7 +27,7 @@ sources:
             description: "Row index from the source file load"
 
           - name: MENU_ID
-            description: "Unique identifier of the menu entry"
+            description: "Menu identifier. Repeats, because one menu holds many food items"
 
           - name: R_ID
             description: "Restaurant identifier, references restaurant.ID"

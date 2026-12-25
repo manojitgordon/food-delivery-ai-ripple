@@ -1,0 +1,539 @@
+# models/marts/marts.yml
+# Key tests fail the run. All other tests only warn.
+
+models:
+
+  - name: dim_restaurant
+    description: "One row per restaurant, with rating and cost bands"
+    columns:
+      - name: restaurant_id
+        description: "Unique identifier of the restaurant"
+        data_tests:
+          - not_null
+          - unique
+      - name: restaurant_name
+        description: "Restaurant name"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: area
+        description: "Area within the city, if given"
+      - name: city
+        description: "City where the restaurant is located"
+      - name: restaurant_avg_rating
+        description: "Average restaurant rating from 0 to 5, null if not rated"
+      - name: min_rating_count
+        description: "Minimum number of ratings, for example 50 for '50+ ratings'"
+      - name: cost_inr
+        description: "Indicative cost of a meal in rupees"
+      - name: cuisine
+        description: "All cuisines offered, separated by commas"
+      - name: primary_cuisine
+        description: "First cuisine in the list"
+      - name: licence_no
+        description: "Restaurant licence number"
+      - name: restaurant_url
+        description: "URL of the restaurant page"
+      - name: address
+        description: "Restaurant address"
+      - name: rating_band
+        description: "Rating group: Excellent, Good, Average, Poor or Not rated"
+      - name: cost_band
+        description: "Cost group: Budget, Mid-range, Premium or Unknown"
+
+  - name: dim_customers
+    description: "One row per customer, with age, income and family size buckets"
+    columns:
+      - name: user_id
+        description: "Unique identifier of the user"
+        data_tests:
+          - not_null
+          - unique
+      - name: age
+        description: "Age in years, null if outside 10 to 100"
+      - name: gender
+        description: "Gender of the user"
+      - name: marital_status
+        description: "Marital status of the user"
+      - name: occupation
+        description: "Occupation of the user"
+      - name: monthly_income_band
+        description: "Monthly income as text, may be a range"
+      - name: education
+        description: "Education level of the user"
+      - name: family_size
+        description: "Number of people in the family"
+      - name: age_bucket
+        description: "Age group: Under 18, 18-24, 25-34, 35-44, 45-54, 55+ or Unknown"
+      - name: income_bucket
+        description: "Monthly income group, from No income to High (50,000+), or Unknown"
+      - name: family_size_bucket
+        description: "Family size group: Single, Couple, Small family, Large family or Unknown"
+
+  - name: dim_food
+    description: "One row per food item"
+    columns:
+      - name: food_id
+        description: "Unique identifier of the food item"
+        data_tests:
+          - not_null
+          - unique
+      - name: food_name
+        description: "Name of the food item"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: food_type
+        description: "Veg or Non-Veg, null if not recognised"
+
+  - name: dim_menu
+    description: "One row per food item on a restaurant's menu. Listed prices, not sales"
+    columns:
+      - name: menu_item_key
+        description: "Unique key of the row: menu, restaurant and food item together"
+        data_tests:
+          - not_null
+          - unique
+      - name: menu_id
+        description: "Menu identifier. Repeats, because one menu holds many food items"
+        data_tests:
+          - not_null
+      - name: restaurant_id
+        description: "Restaurant that sells the item"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_id
+              config:
+                severity: warn
+      - name: food_id
+        description: "Food item on the menu"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_food')
+                field: food_id
+              config:
+                severity: warn
+      - name: cuisine
+        description: "Cuisine type"
+      - name: price_inr
+        description: "Listed menu price in rupees"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: dim_date
+    description: "One row per day from 2024-01-01 to 2026-12-31"
+    columns:
+      - name: date_day
+        description: "Calendar date, join to order_date or review_date"
+        data_tests:
+          - not_null
+          - unique
+      - name: year
+        description: "Calendar year"
+      - name: quarter
+        description: "Calendar quarter, 1 to 4"
+      - name: quarter_label
+        description: "Quarter and year, for example Q1 2024"
+      - name: month_number
+        description: "Month number, 1 to 12"
+      - name: month_name
+        description: "Month name, for example January"
+      - name: year_month
+        description: "Year and month, for example 2024-01"
+      - name: month_start_date
+        description: "First day of the month"
+      - name: month_end_date
+        description: "Last day of the month"
+      - name: week_number
+        description: "ISO week number, repeats every year"
+      - name: week_start_date
+        description: "Monday of the week"
+      - name: day_of_month
+        description: "Day of the month, 1 to 31"
+      - name: day_of_week
+        description: "Day of the week, 1 = Monday to 7 = Sunday"
+      - name: day_name
+        description: "Day name, for example Monday"
+      - name: is_weekend
+        description: "True for Saturday and Sunday"
+      - name: financial_year
+        description: "Indian financial year (April to March), for example FY2024-25"
+      - name: financial_quarter
+        description: "Indian financial quarter, 1 = April to June"
+
+  - name: fct_orders
+    description: "One row per order, including cancelled orders. Use for total sales, discounts, GST and delivery fees"
+    columns:
+      - name: order_id
+        description: "Unique identifier of the order"
+        data_tests:
+          - not_null
+          - unique
+      - name: user_id
+        description: "Customer who placed the order"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: user_id
+              config:
+                severity: warn
+      - name: restaurant_id
+        description: "Restaurant that received the order"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_id
+              config:
+                severity: warn
+      - name: order_date
+        description: "Date the order was placed"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+              config:
+                severity: warn
+      - name: ordered_at
+        description: "Date and time the order was placed"
+      - name: restaurant_city
+        description: "City of the restaurant"
+      - name: cuisine
+        description: "Cuisine type of the order"
+      - name: payment_method
+        description: "Payment method used"
+      - name: order_status
+        description: "Status of the order"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: items_count
+        description: "Number of items in the order"
+      - name: sales_qty
+        description: "Quantity sold in the order"
+      - name: subtotal
+        description: "Order value before discount, delivery fee and GST"
+      - name: discount
+        description: "Discount applied to the order"
+      - name: delivery_fee
+        description: "Delivery fee charged"
+      - name: gst
+        description: "Goods and Services Tax charged"
+      - name: sales_amount
+        description: "Final order amount"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: currency
+        description: "Currency of the order amounts"
+      - name: order_rating
+        description: "Customer rating from 0 to 5, null if not rated"
+      - name: delivery_time_min
+        description: "Delivery time in minutes, null if not recorded"
+
+  - name: fct_order_items
+    description: "One row per order line. Use for item-level sales. Do not add up order-level amounts after joining to this table"
+    columns:
+      - name: order_item_id
+        description: "Unique identifier of the order line"
+        data_tests:
+          - not_null
+          - unique
+      - name: order_id
+        description: "Order the line belongs to"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+              config:
+                severity: warn
+      - name: restaurant_id
+        description: "Restaurant that received the order"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_id
+              config:
+                severity: warn
+      - name: food_id
+        description: "Food item ordered"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_food')
+                field: food_id
+              config:
+                severity: warn
+      - name: order_date
+        description: "Date of the order, taken from stg_orders"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+              config:
+                severity: warn
+      - name: quantity
+        description: "Quantity of the item ordered"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: unit_price
+        description: "Price of one unit"
+      - name: line_amount
+        description: "Total for the order line"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: fct_reviews
+    description: "One row per review"
+    columns:
+      - name: review_id
+        description: "Unique identifier of the review"
+        data_tests:
+          - not_null
+          - unique
+      - name: order_id
+        description: "Order that was reviewed"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+              config:
+                severity: warn
+      - name: user_id
+        description: "Customer who wrote the review"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: user_id
+              config:
+                severity: warn
+      - name: restaurant_id
+        description: "Restaurant that was reviewed"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_id
+              config:
+                severity: warn
+      - name: review_date
+        description: "Date the review was written"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+              config:
+                severity: warn
+      - name: review_rating
+        description: "Rating given in the review, from 0 to 5"
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: review_comment
+        description: "Review text, null if blank"
+
+  - name: mart_daily_city_revenue
+    description: "One row per city per day. Revenue leaves out cancelled, refunded, failed or rejected orders"
+    data_tests:
+      # one row per combination
+      - unique:
+          arguments:
+            column_name: "order_date || '-' || city"
+    columns:
+      - name: order_date
+        description: "Date of the orders"
+        data_tests:
+          - not_null
+      - name: city
+        description: "City saved on the order, or Unknown"
+        data_tests:
+          - not_null
+      - name: total_orders
+        description: "All orders, including lost ones"
+      - name: lost_orders
+        description: "Orders that were cancelled, refunded, failed or rejected"
+      - name: revenue_orders
+        description: "Orders that count towards revenue"
+      - name: lost_order_pct
+        description: "Lost orders as a percentage of all orders"
+      - name: customers
+        description: "Distinct customers with a revenue order that day. Do not add up across days"
+      - name: subtotal
+        description: "Total before discount, delivery fee and GST, revenue orders only"
+      - name: discount
+        description: "Total discount, revenue orders only"
+      - name: delivery_fee
+        description: "Total delivery fees, revenue orders only"
+      - name: gst
+        description: "Total GST, revenue orders only"
+      - name: revenue
+        description: "Total sales_amount, revenue orders only"
+        data_tests:
+          - not_null
+      - name: avg_order_value
+        description: "Revenue divided by revenue orders. Do not average across rows"
+
+  - name: mart_daily_restaurant_performance
+    description: "One row per restaurant per day with at least one order. Revenue leaves out cancelled, refunded, failed or rejected orders"
+    data_tests:
+      # one row per combination
+      - unique:
+          arguments:
+            column_name: "order_date || '-' || restaurant_id"
+    columns:
+      - name: order_date
+        description: "Date of the orders"
+        data_tests:
+          - not_null
+      - name: restaurant_id
+        description: "Restaurant that received the orders"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_id
+              config:
+                severity: warn
+      - name: restaurant_name
+        description: "Restaurant name, or Unknown"
+      - name: city
+        description: "City from dim_restaurants, or Unknown"
+      - name: primary_cuisine
+        description: "Main cuisine of the restaurant, or Unknown"
+      - name: total_orders
+        description: "All orders, including lost ones"
+      - name: lost_orders
+        description: "Orders that were cancelled, refunded, failed or rejected"
+      - name: revenue_orders
+        description: "Orders that count towards revenue"
+      - name: lost_order_pct
+        description: "Lost orders as a percentage of all orders"
+      - name: customers
+        description: "Distinct customers with a revenue order that day. Do not add up across days"
+      - name: discount
+        description: "Total discount, revenue orders only"
+      - name: revenue
+        description: "Total sales_amount, revenue orders only"
+        data_tests:
+          - not_null
+      - name: avg_order_value
+        description: "Revenue divided by revenue orders. Do not average across rows"
+      - name: rated_orders
+        description: "Revenue orders that have a rating"
+      - name: avg_order_rating
+        description: "Average order rating, null if no order was rated"
+      - name: avg_delivery_time_min
+        description: "Average delivery time in minutes"
+      - name: revenue_rank_in_city
+        description: "Revenue rank within the city that day, 1 = highest"
+
+  - name: mart_delivery_sla
+    description: "Delivery time against the target, one row per city per day. Leaves out cancelled, refunded, failed or rejected orders"
+    data_tests:
+      # one row per combination
+      - unique:
+          arguments:
+            column_name: "order_date || '-' || city"
+    columns:
+      - name: order_date
+        description: "Date of the orders"
+        data_tests:
+          - not_null
+      - name: city
+        description: "City saved on the order, or Unknown"
+        data_tests:
+          - not_null
+      - name: sla_minutes
+        description: "Target delivery time in minutes"
+      - name: orders
+        description: "Orders, leaving out lost ones"
+      - name: timed_orders
+        description: "Orders with a delivery time recorded"
+      - name: orders_without_time
+        description: "Orders with no delivery time recorded"
+      - name: on_time_orders
+        description: "Timed orders delivered within the target"
+      - name: late_orders
+        description: "Timed orders delivered after the target"
+      - name: on_time_pct
+        description: "On-time orders as a percentage of timed orders. Do not average across rows"
+      - name: avg_delivery_time_min
+        description: "Average delivery time in minutes"
+      - name: median_delivery_time_min
+        description: "Median delivery time in minutes"
+      - name: p90_delivery_time_min
+        description: "90% of timed orders arrived within this many minutes"
+      - name: max_delivery_time_min
+        description: "Longest delivery time in minutes"
+      - name: avg_minutes_late
+        description: "Average minutes over the target, late orders only"
+      - name: orders_up_to_30_min
+        description: "Orders delivered in 30 minutes or less"
+      - name: orders_31_to_45_min
+        description: "Orders delivered in over 30 and up to 45 minutes"
+      - name: orders_46_to_60_min
+        description: "Orders delivered in over 45 and up to 60 minutes"
+      - name: orders_over_60_min
+        description: "Orders delivered in over 60 minutes"

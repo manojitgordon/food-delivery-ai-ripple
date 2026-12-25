@@ -1,17 +1,23 @@
 -- models/staging/stg_menu.sql
--- One clean row per menu entry (a food item sold by a restaurant)
+-- One clean row per food item on a restaurant's menu
+-- menu_id repeats: one menu holds many food items
 
 with source as (
 
     select *
     from {{ source('raw', 'menu') }}
     where menu_id is not null
-    -- keep one row per menu entry: the latest loaded
-    qualify row_number() over (partition by menu_id order by _idx desc) = 1
+    -- remove only true repeats: same menu, restaurant and food item (keep the latest loaded)
+    qualify row_number() over (partition by menu_id, r_id, f_id order by _idx desc) = 1
 
 )
 
 select
+    -- unique key for the row
+    menu_id::varchar
+        || '-' || coalesce(r_id::varchar, 'none')
+        || '-' || coalesce(f_id::varchar, 'none')   as menu_item_key,
+
     menu_id,
     r_id                                as restaurant_id,
     f_id                                as food_id,
